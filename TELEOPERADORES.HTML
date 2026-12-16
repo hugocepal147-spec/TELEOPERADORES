@@ -1,0 +1,804 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Ventas</title>
+
+<!-- Librería para importar y exportar Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f1f4f9;
+    color: #263248;
+    padding: 25px;
+}
+
+.container {
+    max-width: 1400px;
+    margin: auto;
+}
+
+header {
+    background: #172b4d;
+    color: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 25px;
+}
+
+header h1 {
+    font-size: 26px;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #d5deec;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px #0000000c;
+}
+
+.card h3 {
+    color: #68758b;
+    font-size: 14px;
+    margin-bottom: 12px;
+}
+
+.card strong {
+    font-size: 27px;
+    color: #172b4d;
+}
+
+.panel {
+    background: white;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 2px 8px #0000000c;
+}
+
+.panel h2 {
+    font-size: 19px;
+    margin-bottom: 20px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.field label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 7px;
+}
+
+input, select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #d5dce7;
+    border-radius: 7px;
+    outline: none;
+    background: white;
+}
+
+input:focus, select:focus {
+    border-color: #3273dc;
+}
+
+button {
+    border: none;
+    border-radius: 7px;
+    padding: 11px 16px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+.btn-primary {
+    background: #2463eb;
+    color: white;
+}
+
+.btn-green {
+    background: #159b69;
+    color: white;
+}
+
+.btn-red {
+    background: #e34b4b;
+    color: white;
+}
+
+.btn-gray {
+    background: #e8edf4;
+    color: #34445d;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.import-area {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.import-area input {
+    max-width: 280px;
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 850px;
+}
+
+th {
+    background: #172b4d;
+    color: white;
+    padding: 13px;
+    text-align: left;
+    font-size: 13px;
+}
+
+td {
+    padding: 12px;
+    border-bottom: 1px solid #e8edf3;
+    font-size: 13px;
+}
+
+tr:hover td {
+    background: #f7f9fc;
+}
+
+.commission {
+    color: #159b69;
+    font-weight: bold;
+}
+
+.operator-summary {
+    margin-bottom: 10px;
+}
+
+.operator-summary td {
+    font-weight: bold;
+}
+
+.small {
+    font-size: 12px;
+    color: #78869b;
+}
+
+@media(max-width: 750px) {
+    body { padding: 12px; }
+    .cards { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <h1>CONTROL DE VENTAS</h1>
+    <p>Registro de ventas y control de comisiones de teleoperadores</p>
+</header>
+
+<!-- RESUMEN -->
+<div class="cards">
+    <div class="card">
+        <h3>TOTAL DE VENTAS</h3>
+        <strong id="totalVentas">0</strong>
+    </div>
+
+    <div class="card">
+        <h3>TOTAL DE COMISIONES</h3>
+        <strong id="totalComisiones">S/ 0.00</strong>
+    </div>
+
+    <div class="card">
+        <h3>TELEOPERADORES</h3>
+        <strong id="totalOperadores">0</strong>
+    </div>
+</div>
+
+<!-- GESTIÓN DE TELEOPERADORES -->
+<div class="panel">
+    <h2>Gestión de teleoperadores</h2>
+
+    <div class="import-area">
+        <input type="text" id="nuevoOperador"
+        placeholder="Nombre del teleoperador">
+
+        <button class="btn-primary" onclick="agregarOperador()">
+            + Agregar teleoperador
+        </button>
+    </div>
+
+    <p class="small" style="margin-top:12px">
+        Registra aquí los nombres de los teleoperadores que realizarán las ventas.
+    </p>
+</div>
+
+<!-- REGISTRO -->
+<div class="panel">
+    <h2>Registrar nueva venta</h2>
+
+    <form id="formVenta">
+        <div class="form-grid">
+
+            <div class="field">
+                <label>Fecha</label>
+                <input type="date" id="fecha" required>
+            </div>
+
+            <div class="field">
+                <label>Nombre</label>
+                <input type="text" id="nombre"
+                placeholder="Nombre del cliente" required>
+            </div>
+
+            <div class="field">
+                <label>Apellido</label>
+                <input type="text" id="apellido"
+                placeholder="Apellido del cliente" required>
+            </div>
+
+            <div class="field">
+                <label>DNI</label>
+                <input type="text" id="dni"
+                placeholder="Número de DNI" maxlength="8"
+                inputmode="numeric" required>
+            </div>
+
+            <div class="field">
+                <label>Número telefónico</label>
+                <input type="text" id="numero"
+                placeholder="Número de teléfono"
+                inputmode="numeric" required>
+            </div>
+
+            <div class="field">
+                <label>Teleoperador</label>
+                <select id="operador" required>
+                    <option value="">Seleccionar teleoperador</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn-primary">
+                + Registrar venta
+            </button>
+
+            <button type="reset" class="btn-gray">
+                Limpiar formulario
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- IMPORTAR EXCEL -->
+<div class="panel">
+    <h2>Importar archivos Excel</h2>
+
+    <div class="import-area">
+        <input type="file" id="archivoExcel"
+        accept=".xlsx,.xls" multiple>
+
+        <button class="btn-green" onclick="importarExcel()">
+            Importar archivos
+        </button>
+
+        <button class="btn-gray" onclick="limpiarArchivo()">
+            Limpiar selección
+        </button>
+    </div>
+
+    <p class="small" style="margin-top:12px">
+        Cada fila importada representa una venta. El Excel debe contener
+        las columnas: Fecha, Nombre, Apellido, DNI, Numero y Teleoperador.
+    </p>
+</div>
+
+<!-- TABLA DE VENTAS -->
+<div class="panel">
+    <h2>Registro de ventas</h2>
+
+    <div class="import-area" style="margin-bottom:18px">
+        <input type="text" id="buscar"
+        placeholder="Buscar por DNI, nombre o teleoperador..."
+        oninput="mostrarVentas()">
+
+        <button class="btn-green" onclick="exportarExcel()">
+            Descargar Excel
+        </button>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Nombre</th>
+                    <th>Apellido</th>
+                    <th>DNI</th>
+                    <th>Número</th>
+                    <th>Teleoperador</th>
+                    <th>Comisión</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody id="tablaVentas"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- RESUMEN POR OPERADOR -->
+<div class="panel">
+    <h2>Resumen de ventas por teleoperador</h2>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Teleoperador</th>
+                    <th>Cantidad de ventas</th>
+                    <th>Comisión por venta</th>
+                    <th>Total a pagar</th>
+                </tr>
+            </thead>
+            <tbody id="tablaOperadores"></tbody>
+        </table>
+    </div>
+</div>
+
+</div>
+
+<script>
+
+// CONFIGURACIÓN
+const COMISION = 5;
+
+let ventas = JSON.parse(localStorage.getItem("ventas")) || [];
+let operadores = JSON.parse(localStorage.getItem("operadores")) || [];
+
+// GUARDAR DATOS
+function guardarDatos() {
+    localStorage.setItem("ventas", JSON.stringify(ventas));
+    localStorage.setItem("operadores", JSON.stringify(operadores));
+}
+
+// FECHA ACTUAL
+document.getElementById("fecha").value =
+    new Date().toLocaleDateString("en-CA");
+
+// MOSTRAR TELEOPERADORES
+function actualizarOperadores() {
+    const select = document.getElementById("operador");
+
+    select.innerHTML =
+        '<option value="">Seleccionar teleoperador</option>';
+
+    operadores.forEach(op => {
+        const option = document.createElement("option");
+        option.value = op;
+        option.textContent = op;
+        select.appendChild(option);
+    });
+
+    document.getElementById("totalOperadores").textContent =
+        operadores.length;
+}
+
+// AGREGAR TELEOPERADOR
+function agregarOperador() {
+    const input = document.getElementById("nuevoOperador");
+    const nombre = input.value.trim();
+
+    if (!nombre) {
+        alert("Escribe el nombre del teleoperador.");
+        return;
+    }
+
+    if (operadores.some(op => op.toLowerCase() === nombre.toLowerCase())) {
+        alert("Este teleoperador ya existe.");
+        return;
+    }
+
+    operadores.push(nombre);
+    guardarDatos();
+    actualizarOperadores();
+    input.value = "";
+
+    mostrarResumen();
+}
+
+// REGISTRAR VENTA
+document.getElementById("formVenta").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const venta = {
+        id: Date.now() + Math.random(),
+        fecha: document.getElementById("fecha").value,
+        nombre: document.getElementById("nombre").value.trim(),
+        apellido: document.getElementById("apellido").value.trim(),
+        dni: document.getElementById("dni").value.trim(),
+        numero: document.getElementById("numero").value.trim(),
+        operador: document.getElementById("operador").value,
+        comision: COMISION
+    };
+
+    if (!venta.operador) {
+        alert("Selecciona un teleoperador.");
+        return;
+    }
+
+    if (!/^\d{8}$/.test(venta.dni)) {
+        alert("El DNI debe contener exactamente 8 dígitos.");
+        return;
+    }
+
+    if (!/^\d+$/.test(venta.numero)) {
+        alert("El número telefónico debe contener solo números.");
+        return;
+    }
+
+    ventas.push(venta);
+
+    guardarDatos();
+    mostrarVentas();
+    mostrarResumen();
+
+    this.reset();
+    document.getElementById("fecha").value =
+        new Date().toLocaleDateString("en-CA");
+});
+
+// MOSTRAR VENTAS
+function mostrarVentas() {
+    const tabla = document.getElementById("tablaVentas");
+    const busqueda = document.getElementById("buscar")
+        .value.toLowerCase();
+
+    tabla.innerHTML = "";
+
+    const filtradas = ventas.filter(v =>
+        [v.nombre, v.apellido, v.dni, v.numero, v.operador]
+        .some(valor => String(valor).toLowerCase().includes(busqueda))
+    );
+
+    filtradas.forEach(v => {
+        const fila = document.createElement("tr");
+
+        const datos = [
+            v.fecha, v.nombre, v.apellido, v.dni,
+            v.numero, v.operador, "S/ " + Number(v.comision).toFixed(2)
+        ];
+
+        datos.forEach((dato, i) => {
+            const td = document.createElement("td");
+            td.textContent = dato;
+            if (i === 6) td.className = "commission";
+            fila.appendChild(td);
+        });
+
+        const tdAccion = document.createElement("td");
+        const boton = document.createElement("button");
+        boton.className = "btn-red";
+        boton.textContent = "Eliminar";
+        boton.onclick = () => eliminarVenta(v.id);
+
+        tdAccion.appendChild(boton);
+        fila.appendChild(tdAccion);
+
+        tabla.appendChild(fila);
+    });
+
+    document.getElementById("totalVentas").textContent = ventas.length;
+
+    const total = ventas.reduce((suma, v) =>
+        suma + Number(v.comision), 0);
+
+    document.getElementById("totalComisiones").textContent =
+        "S/ " + total.toFixed(2);
+}
+
+// ELIMINAR VENTA
+function eliminarVenta(id) {
+    if (!confirm("¿Deseas eliminar esta venta?")) return;
+
+    ventas = ventas.filter(v => v.id !== id);
+
+    guardarDatos();
+    mostrarVentas();
+    mostrarResumen();
+}
+
+// RESUMEN POR TELEOPERADOR
+function mostrarResumen() {
+    const tabla = document.getElementById("tablaOperadores");
+    tabla.innerHTML = "";
+
+    operadores.forEach(op => {
+        const cantidad = ventas.filter(v => v.operador === op).length;
+        const total = cantidad * COMISION;
+
+        const fila = document.createElement("tr");
+
+        [
+            op,
+            cantidad,
+            "S/ " + COMISION.toFixed(2),
+            "S/ " + total.toFixed(2)
+        ].forEach((dato, i) => {
+            const td = document.createElement("td");
+            td.textContent = dato;
+            if (i === 3) td.className = "commission";
+            fila.appendChild(td);
+        });
+
+        tabla.appendChild(fila);
+    });
+}
+
+// LIMPIAR SELECCIÓN DE ARCHIVOS
+function limpiarArchivo() {
+    document.getElementById("archivoExcel").value = "";
+}
+
+// IMPORTAR EXCEL
+function importarExcel() {
+    const archivos = document.getElementById("archivoExcel").files;
+
+    if (!archivos.length) {
+        alert("Selecciona uno o más archivos Excel.");
+        return;
+    }
+
+    if (typeof XLSX === "undefined") {
+        alert("No se pudo cargar la librería de Excel. Revisa tu conexión a internet.");
+        return;
+    }
+
+    let nuevasVentas = [];
+    let errores = [];
+
+    const normalizar = texto => String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+
+    const convertirFecha = valor => {
+        if (valor instanceof Date) {
+            return valor.toISOString().slice(0, 10);
+        }
+
+        if (typeof valor === "number") {
+            const fecha = XLSX.SSF.parse_date_code(valor);
+            if (!fecha) return "";
+            return [
+                fecha.y,
+                String(fecha.m).padStart(2, "0"),
+                String(fecha.d).padStart(2, "0")
+            ].join("-");
+        }
+
+        const texto = String(valor || "").trim();
+
+        if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return texto;
+
+        const partes = texto.split(/[/-]/);
+        if (partes.length === 3) {
+            if (partes[0].length === 4) return texto.replace(/\//g, "-");
+            return `${partes[2]}-${partes[1].padStart(2,"0")}-${partes[0].padStart(2,"0")}`;
+        }
+
+        return "";
+    };
+
+    const promesas = Array.from(archivos).map(archivo => {
+        return new Promise((resolve) => {
+            const lector = new FileReader();
+
+            lector.onload = e => {
+                try {
+                    const libro = XLSX.read(e.target.result, {
+                        type: "array",
+                        cellDates: true
+                    });
+
+                    const hoja = libro.Sheets[libro.SheetNames[0]];
+                    const filas = XLSX.utils.sheet_to_json(hoja, {
+                        defval: ""
+                    });
+
+                    filas.forEach((fila, index) => {
+                        const campos = {};
+
+                        Object.keys(fila).forEach(key => {
+                            campos[normalizar(key)] = fila[key];
+                        });
+
+                        const obtener = (...nombres) => {
+                            for (const nombre of nombres) {
+                                if (campos[nombre] !== undefined) {
+                                    return campos[nombre];
+                                }
+                            }
+                            return "";
+                        };
+
+                        const nombre = String(obtener("nombre")).trim();
+                        const apellido = String(obtener("apellido")).trim();
+                        const dni = String(obtener("dni")).trim();
+                        const numero = String(obtener("numero", "telefono", "celular")).trim();
+                        const operador = String(obtener("teleoperador", "operador")).trim();
+                        const fecha = convertirFecha(obtener("fecha"));
+
+                        if (!nombre || !apellido || !dni ||
+                            !numero || !operador || !fecha) {
+                            errores.push(`${archivo.name}, fila ${index + 2}: datos incompletos.`);
+                            return;
+                        }
+
+                        if (!/^\d{8}$/.test(dni)) {
+                            errores.push(`${archivo.name}, fila ${index + 2}: DNI inválido.`);
+                            return;
+                        }
+
+                        if (!/^\d+$/.test(numero)) {
+                            errores.push(`${archivo.name}, fila ${index + 2}: teléfono inválido.`);
+                            return;
+                        }
+
+                        if (!operadores.some(op =>
+                            op.toLowerCase() === operador.toLowerCase())) {
+                            operadores.push(operador);
+                        }
+
+                        const operadorOficial = operadores.find(op =>
+                            op.toLowerCase() === operador.toLowerCase());
+
+                        nuevasVentas.push({
+                            id: Date.now() + Math.random(),
+                            fecha,
+                            nombre,
+                            apellido,
+                            dni,
+                            numero,
+                            operador: operadorOficial,
+                            comision: COMISION
+                        });
+                    });
+
+                } catch (error) {
+                    errores.push(`${archivo.name}: no se pudo leer el archivo.`);
+                }
+
+                resolve();
+            };
+
+            lector.onerror = () => {
+                errores.push(`${archivo.name}: error al leer el archivo.`);
+                resolve();
+            };
+
+            lector.readAsArrayBuffer(archivo);
+        });
+    });
+
+    Promise.all(promesas).then(() => {
+        ventas.push(...nuevasVentas);
+
+        guardarDatos();
+        actualizarOperadores();
+        mostrarVentas();
+        mostrarResumen();
+        limpiarArchivo();
+
+        let mensaje = `Se importaron ${nuevasVentas.length} ventas correctamente.`;
+
+        if (errores.length) {
+            mensaje += `\n\n${errores.length} filas no fueron importadas:\n` +
+                errores.slice(0, 10).join("\n");
+
+            if (errores.length > 10) mensaje += "\n...y más errores.";
+        }
+
+        alert(mensaje);
+    });
+}
+
+// EXPORTAR A EXCEL
+function exportarExcel() {
+    if (typeof XLSX === "undefined") {
+        alert("No se pudo cargar la librería de Excel.");
+        return;
+    }
+
+    if (!ventas.length) {
+        alert("No hay ventas para exportar.");
+        return;
+    }
+
+    const datos = ventas.map(v => ({
+        Fecha: v.fecha,
+        Nombre: v.nombre,
+        Apellido: v.apellido,
+        DNI: v.dni,
+        Numero: v.numero,
+        Teleoperador: v.operador,
+        Comision: Number(v.comision).toFixed(2)
+    }));
+
+    const resumen = operadores.map(op => {
+        const cantidad = ventas.filter(v => v.operador === op).length;
+
+        return {
+            Teleoperador: op,
+            Cantidad_de_ventas: cantidad,
+            Comision_por_venta: COMISION,
+            Total_a_pagar: cantidad * COMISION
+        };
+    });
+
+    const libro = XLSX.utils.book_new();
+
+    const hojaVentas = XLSX.utils.json_to_sheet(datos);
+    const hojaResumen = XLSX.utils.json_to_sheet(resumen);
+
+    XLSX.utils.book_append_sheet(libro, hojaVentas, "Ventas");
+    XLSX.utils.book_append_sheet(libro, hojaResumen, "Comisiones");
+
+    XLSX.writeFile(libro, "Control_de_Ventas.xlsx");
+}
+
+// INICIAR SISTEMA
+actualizarOperadores();
+mostrarVentas();
+mostrarResumen();
+
+</script>
+</body>
+</html>
